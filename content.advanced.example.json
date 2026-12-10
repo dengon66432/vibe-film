@@ -1,0 +1,91 @@
+{
+  "contract": {
+    "title": "高级能力示例",
+    "brand": "VIBE FILM",
+    "voice": "zh-CN-YunxiNeural",
+    "rate": "+5%",
+    "fps": 60,
+    "leadIn": 1.0,
+    "lineGap": 0.35,
+    "sceneGap": 0.8,
+    "tail": 0.25,
+    "deliverName": "高级能力示例.mp4",
+    "timelineSource": "tts",
+    "soundPlan": "sound-plan.json"
+  },
+  "media": [
+    {
+      "id": "host",
+      "src": "assets/host.mp4",
+      "at": 3.0,
+      "duration": 6.0,
+      "w": 720,
+      "h": 720,
+      "mask": { "type": "chroma", "color": "#00ff00", "similarity": 0.18, "blend": 0.08 }
+    }
+  ],
+  "scenes": [
+    {
+      "name": "示例 · 高级能力",
+      "shot": "radialCards",
+      "hud": { "no": "01", "title": "高级能力示例" },
+      "camera": { "fromScale": 1.0, "toScale": 1.05, "focus": [960, 540], "drift": [8, 5], "follow": 0 },
+      "motion": [
+        { "preset": "whip", "line": 0, "duration": 0.45, "distance": 70 },
+        { "preset": "lightSweep", "line": 1, "duration": 0.7, "color": "mint" }
+      ],
+      "edits": [
+        {
+          "preset": "pip",
+          "line": 0,
+          "duration": 5.5,
+          "source": { "type": "media", "id": "host" },
+          "rect": [1380, 140, 460, 260],
+          "radius": 18
+        },
+        {
+          "preset": "split",
+          "line": 1,
+          "duration": 1.8,
+          "direction": "vertical",
+          "ratio": 0.45,
+          "source": "radialCards"
+        },
+        {
+          "preset": "matchCut",
+          "duration": 0.45,
+          "fromFocus": [500, 340],
+          "toFocus": [1420, 760],
+          "flash": true
+        }
+      ],
+      "params": {
+        "hub": { "label": "核心", "accent": "cyan", "size": [300, 190], "at": [960, 550] },
+        "cards": [
+          { "n": "01", "title": "分屏", "sub": "两个画面并行", "icon": "chip", "accent": "cyan", "x": 500, "y": 340 },
+          { "n": "02", "title": "画中画", "sub": "口播叠在画面上", "icon": "term", "accent": "mint", "x": 1420, "y": 340 },
+          { "n": "03", "title": "匹配剪辑", "sub": "位置与尺度接力", "icon": "wave", "accent": "amber", "x": 500, "y": 760 },
+          { "n": "04", "title": "声音设计", "sub": "事件绑到句子", "icon": "clock", "accent": "violet", "x": 1420, "y": 760 }
+        ]
+      },
+      "lines": [
+        { "text": "高级能力默认关闭，只在内容里声明时才启用。" },
+        { "text": "这样初版框架只需要你填写内容。" }
+      ]
+    },
+    {
+      "name": "示例 · 下一幕",
+      "shot": "endCard",
+      "hud": { "no": "02", "title": "下一幕" },
+      "camera": { "fromScale": 1.06, "toScale": 1.0, "focus": [960, 540], "drift": [0, 0], "follow": 0 },
+      "params": {
+        "chip": { "label": "DONE", "accent": "mint", "at": [960, 615], "size": [380, 220] },
+        "title": { "text": "只需填写 content", "at": [960, 425], "after": 0.6 },
+        "actions": ["写内容", "看图确认"]
+      },
+      "lines": [
+        { "text": "没有声明的功能一律不运行。" }
+      ]
+    }
+  ]
+}

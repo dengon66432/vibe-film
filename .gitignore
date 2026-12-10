@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Generated project outputs
+renders/
+review/
+qc/
+audio/
+audio_lines/
+media/
+output/
+build/
+
+# Media binaries
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.png
+*.jpg
+*.webp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local overrides
+.env
+*.local.json
