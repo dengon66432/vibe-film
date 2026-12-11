@@ -7,6 +7,20 @@
     bg: '#050b16', cyan: '#5ce1ff', mint: '#46f0c0', violet: '#9b8cff',
     amber: '#ffc36b', text: '#eaf6ff', muted: 'rgba(150,195,240,.78)'
   };
+  // 风格：默认字体串与原始一致，保证旧工程零变化。
+  U.FONT = '"Microsoft YaHei","PingFang SC",sans-serif';
+  U.STYLE = window.STYLE_DEFAULT || 'vibe';
+  U.BG_DRAW = null;
+  U.applyStyle = function (name) {
+    var def = (window.STYLES || {})[name];
+    if (!def) return false;
+    U.STYLE = name;
+    // 原地覆盖 U.C，让 C = U.C 的所有引用（引擎/镜头库）同步生效。
+    if (def.colors) for (var k in def.colors) if (Object.prototype.hasOwnProperty.call(def.colors, k)) U.C[k] = def.colors[k];
+    if (def.font) U.FONT = def.font;
+    U.BG_DRAW = def.bgDraw || null;
+    return true;
+  };
 
   U.clamp = function (v, a, b) { a = a === undefined ? 0 : a; b = b === undefined ? 1 : b; return v < a ? a : v > b ? b : v; };
   U.lerp = function (a, b, k) { return a + (b - a) * k; };
@@ -50,7 +64,7 @@
   U.txt = function (g, str, x, y, size, color, o) {
     o = o || {};
     g.save();
-    g.font = (o.weight || '400') + ' ' + size + 'px "Microsoft YaHei","PingFang SC",sans-serif';
+    g.font = (o.weight || '400') + ' ' + size + 'px ' + U.FONT;
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     if (o.stroke) { g.lineJoin = 'round'; g.lineWidth = o.strokeW || 5; g.strokeStyle = o.stroke; }
     if (o.tracking) {

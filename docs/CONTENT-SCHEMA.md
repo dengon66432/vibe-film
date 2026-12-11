@@ -25,6 +25,8 @@
 - `fps`：目前固定 60，改 30 需同步调整渲染脚本。
 - `leadIn`：第一句旁白前的留白；`lineGap`：句间停顿；`sceneGap`：幕间停顿；`tail`：末尾留白。单位秒。
 - 全片结束时间 = 最后一句说完 + `tail`，由 TTS 实际时长决定，不再手写。
+- `style`：视觉风格 id，可选。不写则用 `vibe`（深蓝科技，与旧工程一致）。可用值见 `docs/STYLE-CATALOG.md`。
+  风格决定调色板、背景质感与字体；镜头库不写死颜色，全部通过调色板取色，所以换风格不需要改镜头参数。
 
 ## 一幕的字段
 
@@ -86,6 +88,10 @@
 | `particleBurst` | overlay | `at`, `count`, `seed`, `color` | 定点确定性粒子爆发 |
 | `glitch` | overlay | `seed`, `slices`, `jitter` | 轻微 RGB 切片抖动 |
 | `vignettePulse` | overlay | `inner`, `outer` | 暗角脉冲 |
+| `springIn` | camera | `feel`, `amount`, `focus` | 闭式弹簧推入，无回弹状态 |
+| `springPop` | overlay | `feel`, `at`, `count`, `color` | 弹簧式粒子迸发 |
+
+`springIn` / `springPop` 的 `feel` 取 `snappy`（按钮/指示条，快而利落）、`normal`（卡片/镜头，默认）、`heavy`（大字/Logo，沉、几乎不回弹）、`bouncy`（贴纸，明显回弹）。弹簧用闭式解，任意帧可单独求值，无跨帧状态。
 
 新增预设必须写进 `motion.js` 的 `MOTIONS` 注册表，并保持 `t` 纯函数；不要在镜头里写一次性动效。
 

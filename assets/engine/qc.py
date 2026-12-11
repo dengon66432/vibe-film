@@ -79,11 +79,26 @@ def main():
     report = {
         'end': tl['end'], 'scenes': len(scenes), 'times_checked': times,
         'deterministic': 'see stdout', 'audio_levels': levels, 'deliverable': deliver,
+        'style': content['contract'].get('style', 'vibe'),
         'evidence': [str(REVIEW / 'qc_scenes.jpg')] + [str(x) for x in REVIEW.glob('qc_transition_*.jpg')]
     }
-    (ROOT / 'qc' ).mkdir(exist_ok=True)
-    (ROOT / 'qc' / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
-    print('report:', ROOT / 'qc' / 'report.json', flush=True)
+    qc_dir = ROOT / 'qc'
+    qc_dir.mkdir(exist_ok=True)
+    (qc_dir / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+
+    # 自检打分模板：每轮 QC 后人工/自动填写，每项打到 8 分以上。
+    log = qc_dir / 'review_log.md'
+    if not log.exists():
+        rubric = ['开场', '手机可读', '动作', '变化', '构图', '贴合 brief', '声画同步']
+        lines = ['# 自检记录', '', '## 第 1 轮', '',
+                 '| 项 | 分(1-10) | 问题与时间点到 |',
+                 '| --- | --- | --- |']
+        lines += ['| ' + r + ' |  |  |' for r in rubric]
+        lines += ['', '最严重 3 个问题：', '1. ', '2. ', '3. ', '', '修复：', '']
+        log.write_text('\n'.join(lines), encoding='utf-8')
+
+    print('report:', qc_dir / 'report.json', flush=True)
+    print('review log:', log, flush=True)
 
 
 if __name__ == '__main__':

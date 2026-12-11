@@ -128,5 +128,48 @@
     }
   };
 
+  // 闭式弹簧：v(x)=1-e^(-z*w*x)*(cos(wd*x)+(z*w/wd)*sin(wd*x))，x=距触发点的秒数。
+  // 无跨帧状态，任意 t 可单独求值；目标多次改变时用 springStack 叠加，动作连续。
+  function spring(x, w, z) {
+    if (x <= 0) return 0;
+    var wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + (z * w / wd) * Math.sin(wd * x));
+  }
+  var SPRING_PRESETS = {
+    snappy: [24, 0.8],   // 按钮/指示条：快而利落
+    normal: [15, 0.72],  // 卡片/镜头：默认
+    heavy: [10, 0.92],   // 大字/Logo 定版：沉、几乎不回弹
+    bouncy: [18, 0.45]   // 贴纸/吉祥物：活泼回弹
+  };
+  M.springIn = {
+    kind: 'camera',
+    apply: function (g, t, api, p) {
+      var cfg = SPRING_PRESETS[p.feel || 'normal'] || SPRING_PRESETS.normal;
+      var x = t - start(p, api);
+      var s = spring(x, cfg[0], cfg[1]);
+      var amt = Number(p.amount || .12);
+      centerScale(g, 1 - amt * (1 - s), 0, 0, p.focus);
+    }
+  };
+  M.springPop = {
+    kind: 'overlay',
+    apply: function (g, t, api, p) {
+      var cfg = SPRING_PRESETS[p.feel || 'bouncy'] || SPRING_PRESETS.bouncy;
+      var x = t - start(p, api);
+      var s = spring(x, cfg[0], cfg[1]);
+      if (s <= .001) return;
+      var at = p.at || [960, 540];
+      g.save(); g.globalCompositeOperation = 'lighter';
+      var rnd = U.rng(Number(p.seed || 1337)), n = Number(p.count || 28);
+      for (var i = 0; i < n; i++) {
+        var a = rnd() * 6.2832, rad = (40 + rnd() * 200) * s;
+        g.fillStyle = U.rgba(p.color || (i % 3 === 0 ? 'amber' : 'cyan'), Math.max(0, 1 - s) * .7);
+        g.fillRect(at[0] + Math.cos(a) * rad, at[1] + Math.sin(a) * rad * .8, 3, 3);
+      }
+      g.restore();
+    }
+  };
+
   window.MOTIONS = M;
+  window.SPRING_PRESETS = SPRING_PRESETS;
 })();

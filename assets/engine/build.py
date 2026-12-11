@@ -13,6 +13,7 @@ CMDS = {
     'sound': [PY, str(ENGINE / 'mix_sound.py')],
     'asr': [PY, str(ENGINE / 'asr.py')],
     'qc': [PY, str(ENGINE / 'qc.py')],
+    'preview': [PY, str(ENGINE / 'preview.py'), '{project}', '{project}/plans.json'],
     'render': [PY, str(ENGINE / 'render_parallel.py'), '{project}'],
     'finish': [PY, str(ENGINE / 'finish.py')],
 }

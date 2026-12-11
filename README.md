@@ -1,43 +1,43 @@
-# vibe-film
+# vibe-film · 内容驱动逐帧知识短片框架（v2.1）
 
-内容驱动的逐帧知识短片框架：只写 `content.json`，固定引擎负责画面、动效、剪辑、口播媒体、音轨与 MP4 交付。
+只写 `content.json`，固定引擎负责画面、风格、动效、剪辑、口播媒体、音轨与 MP4 交付。
+v2.1 在 v2 基础上加入**反同质化**能力：视觉风格注册表、三方案关键帧预览选案、可复用 `brief.md`、自检打分。
 
-vibe-film 不是模板库，而是一套「内容 → 时间轴 → 确定性渲染 → 自动 QC → MP4」的生产结构。初版只需要内容；高级能力按需启用。
+> 不是模板库，而是一套「contract 前置 → 三方案选案 → brief → 内容 → 时间轴 → 确定性渲染 → 自动 QC → MP4」的生产结构。
 
 ## 核心特性
 
+- **contract 前置**：任何视频请求先确认 contract，确认前不写画面、不生成音频、不渲染。
+- **三方案预览选案**：contract 阶段给三套风格差异明显的候选，各出一张关键帧预览，用户看图选案——反同质化的核心一步。
+- **视觉风格系统**：`contract.style` 一键切换配色/背景/字体，内置 `vibe` `ink` `terminal` `ember` `blueprint` `editorial` 六种风格，镜头库不写死颜色。
 - **内容驱动**：标题、旁白、分镜、镜头参数都写在 `content.json`，引擎与镜头库不随题材改动。
 - **音频先行**：TTS 或 ASR 的真实时长决定幕边界和字幕时间轴。
-- **确定性渲染**：画面是 `t` 的纯函数，`seek(t)` 可乱序调用，`--det` 校验字节一致。
+- **确定性渲染**：画面是 `t` 的纯函数，`seek(t)` 可乱序调用，`--det` 校验字节一致。弹簧动效用闭式解，无跨帧状态。
 - **1080p60 MP4**：逐帧 Playwright 截图 → ffmpeg H.264/yuv420p → AAC 混音 → faststart 交付。
-- **渐进式高级能力**：
-  - `motion`：运镜与动效预设（可选）
-  - `edits`：分屏、画中画、匹配剪辑（可选）
-  - `media`：口播视频与抠像（可选）
-  - `asr` + `sound-plan.json`：口播 ASR 时间轴与声音设计（可选）
+- **渐进式高级能力**：`motion`（含弹簧）、`edits`（分屏/画中画/匹配剪辑）、`media`（口播抽帧抠像）、`asr`、`sound-plan`——默认全部关闭。
 - **并行续渲**：分段渲染自动检查封装完整性，跳过已完成段，重渲坏段。
-- **自动 QC**：确定性、代表帧、转场、音轨电平、交付抽帧，一份报告汇总。
+- **自动 QC + 自检打分**：确定性、代表帧、转场、音轨电平、交付抽帧 + 一份 rubric 与 `review_log.md`。
 
 ## 快速开始
 
 ### 1. 环境
 
-Python 3.10+，需要：
+Python 3.10+：
 
 ```bash
 pip install playwright pillow numpy imageio-ffmpeg edge-tts
 ```
 
-浏览器优先使用本机 Edge；找不到时使用 Playwright 自带 Chromium。可用环境变量覆盖：
+浏览器优先用本机 Edge，找不到时用 Playwright 自带 Chromium。可用环境变量覆盖：
 
 ```bash
-VF_FFMPEG=/path/to/ffmpeg      # 可选
-VF_EDGE=/path/to/msedge         # 可选
+VF_FFMPEG=/path/to/ffmpeg
+VF_EDGE=/path/to/msedge
 ```
 
-### 2. 写内容
+### 2. 写内容 + 定风格
 
-复制 `content.example.json`，只填写 `contract` 和 `scenes`。这是初版唯一需要编辑的文件。
+复制 `content.example.json`，只填 `contract` 和 `scenes`。风格见 [docs/STYLE-CATALOG.md](docs/STYLE-CATALOG.md)。
 
 ```json
 {
@@ -45,38 +45,39 @@ VF_EDGE=/path/to/msedge         # 可选
     "title": "片名",
     "voice": "zh-CN-YunxiNeural",
     "fps": 60,
+    "style": "vibe",
     "deliverName": "成片.mp4"
   },
-  "scenes": [
-    {
-      "name": "第一幕",
-      "shot": "radialCards",
-      "hud": { "no": "01", "title": "第一幕" },
-      "camera": { "fromScale": 1, "toScale": 1.05, "focus": [960, 540] },
-      "params": { "cards": [] },
-      "lines": [{ "text": "一句旁白。" }]
-    }
-  ]
+  "scenes": [ ... ]
 }
 ```
 
-字段规范见 [docs/CONTENT-SCHEMA.md](docs/CONTENT-SCHEMA.md)。
+### 3. 三方案预览选案（反同质化，推荐）
 
-### 3. 建工程并生成时间轴
+写 `plans.json`，给三套风格候选，渲染关键帧给用户选：
+
+```bash
+python <PROJECT>/engine/build.py <PROJECT> preview        # 三张关键帧
+python <PROJECT>/engine/build.py <PROJECT> preview --clip  # 额外 3 秒小样
+```
+
+用户定案后写 `brief.md`（模板见 [docs/BRIEF-TEMPLATE.md](docs/BRIEF-TEMPLATE.md)）。
+
+### 4. 建工程与时间轴
 
 ```bash
 python scaffold.py content.example.json ../my-film --audio
 ```
 
-### 4. 看图、渲染、交付
+### 5. QC、渲染、交付
 
 ```bash
-python ../my-film/engine/build.py ../my-film qc
+python ../my-film/engine/build.py ../my-film qc       # 看图 + 自检打分，至少迭代两轮
 python ../my-film/engine/build.py ../my-film render
 python ../my-film/engine/build.py ../my-film finish
 ```
 
-也可一次完成：`build.py ../my-film all`。
+有把握时 `build.py ../my-film all` 一次跑完。
 
 ## 高级能力（按需启用）
 
@@ -84,28 +85,31 @@ python ../my-film/engine/build.py ../my-film finish
 
 | 字段 | 能力 | 参考 |
 | --- | --- | --- |
-| `motion` | 运镜与动效预设 | `content.advanced.example.json` |
+| `contract.style` | 六种视觉风格 | `docs/STYLE-CATALOG.md` |
+| `motion` | 运镜/动效预设（含弹簧 `springIn`/`springPop`） | `docs/CONTENT-SCHEMA.md` |
 | `edits` | 分屏、画中画、匹配剪辑 | `content.advanced.example.json` |
 | `media` | 口播视频抽帧与抠像 | `content.advanced.example.json` |
 | `contract.timelineSource: "asr"` | ASR 转写驱动时间轴 | `docs/CONTENT-SCHEMA.md` |
 | `contract.soundPlan` | 程序化音效混音 | `sound-plan.example.json` |
 
-未声明时，这些模块默认关闭，输出与初版一致。
+未声明时这些模块默认关闭，输出与初版一致；未声明 `style` 时回退 `vibe`，画面与 v2.0 一致。
 
 ## 文档
 
-- [架构设计](docs/ARCHITECTURE.md)
+- [SKILL.md](SKILL.md) — 完整使用流程（contract 前置 → 选案 → brief → 制作 → 验收）
 - [框架决策与迭代记录](docs/FRAMEWORK.md)
 - [项目结构](docs/PROJECT-STRUCTURE.md)
 - [内容规范](docs/CONTENT-SCHEMA.md)
+- [风格目录](docs/STYLE-CATALOG.md)
 - [镜头库目录](docs/SHOT-CATALOG.md)
+- [制作与自检规则](docs/CRAFT-RULES.md)
+- [brief 模板](docs/BRIEF-TEMPLATE.md)
 - [贡献指南](CONTRIBUTING.md)
 
 ## 交付物
 
-`finish.py` 输出 1920×1080、60fps、H.264 High/yuv420p + AAC 192k、faststart 的 MP4。
-不生成 WebM。
+`finish.py` 输出 1920×1080、60fps、H.264 High/yuv420p + AAC 192k、faststart 的 MP4。不生成 WebM。
 
 ## License
 
-[MIT](LICENSE)
+MIT

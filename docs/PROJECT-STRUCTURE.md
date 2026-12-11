@@ -2,10 +2,10 @@
 
 ## 一、框架模板（固定，不随题材改动）
 
-路径：`./`
+路径：`D:/snote/output/vibe-film-framework/`
 
 ```text
-vibe-film/
+vibe-film-framework/
 ├── scaffold.py                 # 用 content.json 创建新工程
 ├── content.example.json        # 内容配置示例（可复制改写）
 ├── assets/                     # 新工程复制这些文件
@@ -35,7 +35,7 @@ vibe-film/
 
 ## 二、生成的工程（每部片一个目录）
 
-示例：`PROJECT/`
+示例：`D:/snote/output/vf2_test/`
 
 ```text
 vf2_test/
@@ -107,7 +107,7 @@ content.json
 
 ```bash
 # 新工程
-python vibe-film/scaffold.py <content.json> <PROJECT> --audio
+python vibe-film-framework/scaffold.py <content.json> <PROJECT> --audio
 
 # 生成音频/时间轴
 python <PROJECT>/engine/build.py <PROJECT> audio

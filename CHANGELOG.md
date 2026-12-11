@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 - 反同质化升级
+
+设计取向借鉴 xilo-opus-video 的「先规划确认、三方案预览、brief 复用、自检打分」，保留 vibe-film 自身的 contract 前置、固定镜头库、音频先行与确定性渲染。
+
+- **视觉风格系统**：新增 `assets/styles.js` 注册表，六种风格（vibe/ink/terminal/ember/blueprint/editorial）；`contract.style` 一键切换配色、背景质感与字体；镜头库不写死颜色，从调色板取色。未声明 style 自动回退 vibe，旧工程零变化。
+- **三方案预览选案**：新增 `engine/preview.py` + `build.py preview`，按 plans.json 渲染三套风格的关键帧或 3 秒小样，供 contract 阶段看图选案；预览只临时改 content.js，渲染后自动恢复。
+- **可复用 brief.md**：新增 `docs/BRIEF-TEMPLATE.md`，用户定案后写结构化提示词，指导制作并支持换主题复用。
+- **自检打分**：QC 自动生成 `qc/review_log.md` 模板；新增 `docs/CRAFT-RULES.md`，含 7 项 1–10 分 rubric、弹簧四档手感、反同质化清单、验收清单。
+- **弹簧动效**：`motion.js` 新增 `springIn`/`springPop`，闭式解、无跨帧状态、`--det` 通过。
+- **文档**：`SKILL.md` 升级为 v2.1 流程；`CONTENT-SCHEMA.md` 增加 style 与弹簧说明；新增 `STYLE-CATALOG.md`。
+- **验证**：三风格渲染、弹簧动效、`--det` 确定性、QC 报告与 review_log 全部通过。
+
 ## 2.0.0
 
 - 重构为内容驱动框架：`content.json` + 固定引擎 + 镜头库。

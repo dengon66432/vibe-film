@@ -9,7 +9,8 @@
     "lineGap": 0.35,
     "sceneGap": 0.8,
     "tail": 0.25,
-    "deliverName": "嵌入式职业方向入门.mp4"
+    "deliverName": "嵌入式职业方向入门.mp4",
+    "style": "vibe"
   },
   "scenes": [
     {

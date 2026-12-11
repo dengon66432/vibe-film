@@ -6,7 +6,10 @@
   var CONTENT = window.CONTENT || { contract: {}, scenes: [] };
   var FPS = (CONTENT.contract && CONTENT.contract.fps) || 60;
   var END = window.FILM_END || 90;
-  window.END = END; window.FPS = FPS;
+  // 风格：从 contract.style 读取，未声明则用 vibe（与旧工程一致）。
+  var STYLE_NAME = (CONTENT.contract && CONTENT.contract.style) || window.STYLE_DEFAULT || 'vibe';
+  if (U.applyStyle) U.applyStyle(STYLE_NAME);
+  window.END = END; window.FPS = FPS; window.STYLE = STYLE_NAME;
   window.META = { title: (CONTENT.contract && CONTENT.contract.title) || 'Vibe Film', frames: Math.round(END * FPS) };
 
   var SUBS = [];
@@ -39,6 +42,12 @@
   function initBg() {
     bgC = newCanvas(W, H);
     var g = bgC.getContext('2d');
+    var rnd = U.rng(7);
+    if (U.BG_DRAW) {
+      U.BG_DRAW(g, rnd);
+      return;
+    }
+    // 兼容回退：未加载风格注册表时的原始深蓝背景。
     var bg = g.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#050b16'); bg.addColorStop(1, '#09162b');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -48,7 +57,6 @@
     g.strokeStyle = 'rgba(96,160,220,.045)'; g.lineWidth = 1;
     for (var x = 0; x <= W; x += 80) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     for (var y = 0; y <= H; y += 80) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-    var rnd = U.rng(7);
     for (var i = 0; i < 150; i++) {
       g.fillStyle = 'rgba(190,220,255,' + (.10 + rnd() * .34).toFixed(3) + ')';
       g.fillRect(rnd() * W, rnd() * H * .92, 1.4, 1.4);
