@@ -65,6 +65,7 @@
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.52)');
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
   }
+  var grainPat = null;
   function initGrain() {
     grainC = newCanvas(256, 256);
     var g = grainC.getContext('2d'), im = g.createImageData(256, 256), d = im.data, rnd = U.rng(9001);
@@ -73,6 +74,19 @@
       d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = 255;
     }
     g.putImageData(im, 0, 0);
+    // 1:1 平铺，避免拉伸成粗颗粒方块
+    grainPat = ctx.createPattern(grainC, 'repeat');
+  }
+  // 颗粒强度：contract.grain 可配，0 关闭；默认 .026 细颗粒
+  function grain(t) {
+    var amt = Number((CONTENT.contract && CONTENT.contract.grain) !== undefined
+      ? CONTENT.contract.grain : .026);
+    if (amt <= 0 || !grainPat) return;
+    var fr = Math.floor(t * FPS);
+    ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = amt;
+    ctx.translate(-((fr * 73) % 256), -((fr * 131) % 256));
+    ctx.fillStyle = grainPat; ctx.fillRect(0, 0, W + 256, H + 256);
+    ctx.restore();
   }
 
   function camera(g, cam, v, n, s, t) {
@@ -226,14 +240,6 @@
     ctx.globalAlpha = .09; ctx.drawImage(bloomC, 0, 0, W, H);
     ctx.restore();
   }
-  function grain(t) {
-    var fr = Math.floor(t * FPS);
-    ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = .048;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(grainC, -((fr * 73) % 256), -((fr * 131) % 256), W + 256, H + 256);
-    ctx.restore();
-  }
-
   window.seek = function (t) {
     t = U.clamp(t, 0, END - 1 / FPS);
     var idx = sceneIdx(t), s = DATA[idx], en = s.sceneEnd, tr = .30, mix = -1;

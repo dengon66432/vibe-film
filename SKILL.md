@@ -181,9 +181,18 @@ python <PROJECT>/engine/build.py <PROJECT> finish
 - 浏览器用本机 Edge：`C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`。
 - 画中画需要先 `build.py <PROJECT> media` 生成素材帧；静帧照片要转成带静音轨的短视频，
   且源视频保持原尺寸（media 脚本按 content.w/h 缩放），否则 scale+pad 会因目标小于输入报错。
+- **画中画片子务必串行渲染**：并行 4 段同时预加载素材帧（每段数百张 PNG）会触发
+  `Page.wait_for_function` 180s 超时。改用 `render.py --clip a b segN` 逐段渲染，
+  分段边界按 `round(end*60*i/n)/60` 算（与 render_parallel 一致），才能复用已完成段。
+- **丝滑度自检**：静帧看不出流畅度，用 `render.py --clip` 渲 3–4 秒小样，抽连续帧拼图
+  （`ffmpeg -i x.mp4 -vf "fps=6,scale=320:-1,tile=6x4" -frames:v 1 strip.jpg`）确认无跳变；
+  噪点每帧位移过大会被感知成闪烁，这是"不丝滑"最常见的隐藏来源。
 
 ## 视觉红线 / 反同质化清单
 
+- **噪点标准（重要）**：颗粒必须是 1:1 细颗粒平铺，强度默认 `.026`；`contract.grain` 可配，设 `0` 完全关闭。
+  **禁止**把噪点纹理拉伸放大（会变成粗方块、每帧乱跳，画面既显脏又像在闪）。
+  渲染后放大 4 倍抽一块纯背景确认：应只见极轻微细颗粒，看不到方块。
 - 字幕白字 + 深色描边 + 底部渐变保证对比（浅底风格靠渐变和描边仍可读，用前看代表帧）。
 - bloom 只作用在字幕之前；浅底风格（`ink`）下注意 bloom 别过曝。
 - 粒子/纹理等缓存只生成一次；随机必须固定种子。
