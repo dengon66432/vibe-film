@@ -1,0 +1,15 @@
+{
+  "fps": 60,
+  "endFrame": 60,
+  "title": "Vibe Film",
+  "brand": "VIBE",
+  "style": "vibe",
+  "bg0": "#050b16",
+  "bg1": "#09162b",
+  "accent": "#5ce1ff",
+  "text": "#eaf6ff",
+  "muted": "rgba(150,195,240,.78)",
+  "font": "sans-serif",
+  "cardStyle": "blur-slide",
+  "scenes": []
+}

@@ -23,8 +23,8 @@ v2.1 的关键变化：**反同质化**——引入视觉风格注册表、三�
 2. 只追问会改变方案的信息（时长、画幅、音色、风格、交付名），一次最多问 3 个；
    没说的用合理默认值（30–90 秒、1920×1080、60fps、云希 +5%、vibe 风格）并在方案里写明。
 3. 把确认结果写成 `content.json` 的 `contract` 段（或独立确认稿），至少含：
-   `title / brand / voice / rate / fps / leadIn / lineGap / sceneGap / tail / deliverName / style`，
-   以及题材、受众、验收标准。
+   `title / brand / voice / rate / fps / leadIn / lineGap / sceneGap / tail / deliverName / style / engine`，
+   以及题材、受众、验收标准。`engine` 取 `canvas`（默认）或 `remotion`（复杂镜头时）。
 4. **用户确认 contract 后**，才允许写 `scenes`、生成音频、渲染。
 5. 用户未确认 contract 时，不进入工程搭建和任何渲染步骤。
 
@@ -63,6 +63,30 @@ contract 的「风格」不要直接拍板一个。给出**三套风格差异明
 声音（音色/语速/节奏）、风格、每镜头画面与动作、转场、禁止清单、旁白时间轴来源。
 禁止清单按本片具体列，例如「不要居中大字 + 渐变背景的默认画面」「不要所有元素同时淡入」
 「满屏小字」「浅底用白字」。模板见 `docs/BRIEF-TEMPLATE.md`。
+
+## 双引擎：Canvas / Remotion
+
+框架有两套渲染引擎，由 `contract.engine` 选择（默认 `canvas`）：
+
+| engine | 适合 | 渲染命令 |
+| --- | --- | --- |
+| `canvas`（默认） | 知识短片、确定性逐帧、固定镜头库、六种风格 | `build.py P render` |
+| `remotion` | 复杂 UI 动效、真实页面截图、3D 镜头、video-shotcraft 镜头卡、丰富转场 | `build.py P remotion` |
+
+两者共用 content.json / TTS 时间轴 / finish.py 混音交付；区别只在画面渲染层。
+
+**何时切 Remotion**：用户点名 Remotion 或 video-shotcraft 镜头卡；需要 `blur-slide` 文字、
+`crash-zoom-punch` 冲镜、`card-flip-reveal`、`basic-3d-scene`、`text-as-mask` 等 Canvas 难做的效果。
+简单知识片、要 `--det` 字节一致、无 Node 环境时继续用 canvas。
+
+**Remotion 引擎要点**（详见 `docs/REMOTION-ENGINE.md`）：
+- 需要 Node 18+；`remotion.py` 自动 `npm install` 并用**本机 Edge** 渲染
+  （`--browser-executable`，否则会卡在下载 113MB Chrome Headless Shell）。
+- `build.py P all` 在 `engine=remotion` 时自动走 remotion 分支，再 finish 混音。
+- 素材库 `vendor/video-shotcraft/`（Apache-2.0）：34 张镜头卡 + 7 个组件 + 4 个 helpers，
+  选卡与迁移规则见 `docs/SHOTCRAFT-CARDS.md`。**用卡必须先读卡全文**（参数表+已知坑），
+  不能凭名字重写；按当前 style 重新蒙皮，不用 demo 的品牌色。
+- 复杂镜头可从 `vendor/video-shotcraft/assets/lib/` copy 组件进工程；完整 124 卡见在线画廊。
 
 ## 渐进式能力（默认只做初版）
 

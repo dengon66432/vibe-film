@@ -1,12 +1,17 @@
-# vibe-film · 内容驱动逐帧知识短片框架（v2.1）
+# vibe-film · 内容驱动逐帧知识短片框架（v2.2）
 
 只写 `content.json`，固定引擎负责画面、风格、动效、剪辑、口播媒体、音轨与 MP4 交付。
-v2.1 在 v2 基础上加入**反同质化**能力：视觉风格注册表、三方案关键帧预览选案、可复用 `brief.md`、自检打分。
+v2.1 加入**反同质化**：视觉风格注册表、三方案关键帧预览选案、可复用 `brief.md`、自检打分；
+v2.2 加入**双引擎**：Canvas 逐帧引擎 + Remotion 引擎（含 video-shotcraft 镜头卡素材库）。
 
-> 不是模板库，而是一套「contract 前置 → 三方案选案 → brief → 内容 → 时间轴 → 确定性渲染 → 自动 QC → MP4」的生产结构。
+> 不是模板库，而是一套「contract 前置 → 三方案选案 → brief → 内容 → 时间轴 → 渲染 → 自动 QC → MP4」的生产结构。
 
 ## 核心特性
 
+- **双渲染引擎**：`contract.engine` 选 `canvas`（确定性逐帧，默认）或 `remotion`
+  （复杂 UI 动效/3D/真实页面/video-shotcraft 镜头卡）；共用内容、时间轴与 MP4 交付。
+- **shotcraft 镜头卡素材库**：内置 34 张镜头卡 + 7 个 Remotion 组件 + 4 个无状态工具
+  （来自 video-shotcraft，Apache-2.0），选卡规则与迁移方法见 `docs/SHOTCRAFT-CARDS.md`。
 - **contract 前置**：任何视频请求先确认 contract，确认前不写画面、不生成音频、不渲染。
 - **三方案预览选案**：contract 阶段给三套风格差异明显的候选，各出一张关键帧预览，用户看图选案——反同质化的核心一步。
 - **视觉风格系统**：`contract.style` 一键切换配色/背景/字体，内置 `vibe` `ink` `terminal` `ember` `blueprint` `editorial` 六种风格，镜头库不写死颜色。
@@ -97,6 +102,8 @@ python ../my-film/engine/build.py ../my-film finish
 ## 文档
 
 - [SKILL.md](SKILL.md) — 完整使用流程（contract 前置 → 选案 → brief → 制作 → 验收）
+- [Remotion 双引擎](docs/REMOTION-ENGINE.md) — 引擎切换、桥接原理、Edge 渲染要点
+- [Shotcraft 镜头卡](docs/SHOTCRAFT-CARDS.md) — 34 卡索引、组件清单、选卡与迁移规则
 - [框架决策与迭代记录](docs/FRAMEWORK.md)
 - [项目结构](docs/PROJECT-STRUCTURE.md)
 - [内容规范](docs/CONTENT-SCHEMA.md)

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.0 - Remotion 双引擎 + shotcraft 镜头卡素材库
+
+参考 video-shotcraft（Vincentwei1021，Apache-2.0）的 124 张镜头卡体系，把 Remotion 作为第二渲染引擎接入，Canvas 引擎保持不变。
+
+- **双引擎**：`contract.engine` 选 `canvas`（默认）或 `remotion`；两者共用 content.json / TTS 时间轴 / finish.py 混音交付。`build.py all` 自动按 engine 分支。
+- **Remotion 引擎**：最小工程模板 `assets/remotion/`（Remotion 4 + React 19）、桥接脚本 `engine/remotion.py`（content+timeline → vibe-props.json → `npx remotion render`）；用本机 Edge 作浏览器（`--browser-executable`），避免下载 113MB Chrome Headless Shell。
+- **通用画面组件**：`VibeComposition.tsx` 实现按风格渐变背景、角标、blur-slide 文字入场（y/blur/opacity 三通道共用同一进度，中文按标点切段）、底部字幕。
+- **素材库**：`vendor/video-shotcraft/` 拉取 34 张镜头卡 + 7 个 Remotion 组件（PageCam/ClipCard/DigitRoll/FlashCut/FlatPanel/VerticalTicker/Caption）+ 4 个无状态 helpers（含 mulberry32，与 U.rng 同算法）；`vendor/fetch_shotcraft.py` 可按需续拉。
+- **文档**：新增 `REMOTION-ENGINE.md`、`SHOTCRAFT-CARDS.md`；SKILL.md/CONTENT-SCHEMA.md/README 增加双引擎与选卡规则。
+- **验证**：最小工程全片渲染 5121 帧成功（85.35s），finish 混音输出 MP4；Canvas 引擎无回归。
+
 ## 2.1.0 - 反同质化升级
 
 设计取向借鉴 xilo-opus-video 的「先规划确认、三方案预览、brief 复用、自检打分」，保留 vibe-film 自身的 contract 前置、固定镜头库、音频先行与确定性渲染。

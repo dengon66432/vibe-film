@@ -22,6 +22,8 @@
 }
 ```
 
+- `engine`：渲染引擎，`canvas`（默认）或 `remotion`。remotion 用于复杂镜头/UI 动效，见 `docs/REMOTION-ENGINE.md`。
+- `cardStyle`：Remotion 引擎的文字入场卡 id，当前内置 `blur-slide`（见 `docs/SHOTCRAFT-CARDS.md`）。
 - `fps`：目前固定 60，改 30 需同步调整渲染脚本。
 - `leadIn`：第一句旁白前的留白；`lineGap`：句间停顿；`sceneGap`：幕间停顿；`tail`：末尾留白。单位秒。
 - 全片结束时间 = 最后一句说完 + `tail`，由 TTS 实际时长决定，不再手写。

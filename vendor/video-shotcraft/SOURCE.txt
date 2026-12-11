@@ -1,0 +1,3 @@
+Source: https://github.com/Vincentwei1021/video-shotcraft
+License: Apache-2.0
+Fetched by vibe-film vendor/fetch_shotcraft.py

@@ -15,6 +15,7 @@ CMDS = {
     'qc': [PY, str(ENGINE / 'qc.py')],
     'preview': [PY, str(ENGINE / 'preview.py'), '{project}', '{project}/plans.json'],
     'render': [PY, str(ENGINE / 'render_parallel.py'), '{project}'],
+    'remotion': [PY, str(ENGINE / 'remotion.py'), '{project}'],
     'finish': [PY, str(ENGINE / 'finish.py')],
 }
 
@@ -39,7 +40,11 @@ def main():
             order.append('media')
         if content.get('sound') or (project / 'sound-plan.json').exists():
             order.append('sound')
-        order += ['qc', 'render', 'finish']
+        order += ['qc']
+        # 双引擎：contract.engine=remotion 走 Remotion 渲染，否则走 Canvas 逐帧
+        engine = content.get('contract', {}).get('engine', 'canvas')
+        order += ['remotion' if engine == 'remotion' else 'render']
+        order += ['finish']
     else:
         order = [step]
     for s in order:
