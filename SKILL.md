@@ -221,8 +221,8 @@ python <PROJECT>/engine/build.py <PROJECT> review \
 ### 4. 并行渲染与续渲
 
 ```bash
-python <PROJECT>/engine/build.py <PROJECT> render   # 默认 4 段并行（先自动跑 gates）
-python <PROJECT>/engine/render_parallel.py <PROJECT> --workers 6 --force
+python <PROJECT>/engine/build.py <PROJECT> render   # 默认 2 段并行（先自动跑 gates；失败自动降级重试）
+python <PROJECT>/engine/render_parallel.py <PROJECT> --workers 2 --force
 ```
 
 `render_parallel.py` 检查每段 MP4 是否有 moov 原子，并核对 `segN.meta.json` 指纹：
@@ -250,9 +250,11 @@ python <PROJECT>/engine/build.py <PROJECT> board
 - ffmpeg / Edge 路径由 `engine/paths.py` 自动解析：`VF_FFMPEG` / `VF_EDGE` → imageio-ffmpeg / 常见安装路径 → PATH / Playwright Chromium；**不要**在源码里写死个人绝对路径。
 - 画中画需要先 `build.py <PROJECT> media` 生成素材帧；静帧照片要转成带静音轨的短视频，
   且源视频保持原尺寸（media 脚本按 content.w/h 缩放），否则 scale+pad 会因目标小于输入报错。
-- **画中画片子务必串行渲染**：并行 4 段同时预加载素材帧（每段数百张 PNG）会触发
-  `Page.wait_for_function` 180s 超时。改用 `render.py --clip a b segN` 逐段渲染，
-  分段边界按 `round(end*fps*i/n)/fps` 算（与 render_parallel 一致），才能复用已完成段。
+- **画中画片子务必串行渲染**：并发多段同时预加载素材帧（每段数百张 PNG）会触发
+  `Page.wait_for_function` 超时（实测本机 3 段以上并发 Edge 会卡在 `window.READY`）。
+  改用 `render.py --clip a b segN` 逐段渲染，分段边界按 `round(end*fps*i/n)/fps` 算（与 render_parallel 一致），才能复用已完成段。
+- **逐帧格式**：视频帧用 JPEG(q95) 管道（`VF_FRAME_QUALITY` 可调），静帧/`--det` 仍用 PNG；ffmpeg 管道显式转 `yuv420p(tv)`，否则会产出 `yuvj420p` 导致交付规格核验失败。
+- **交付响度**：`finish.py` 自动把旁白/混音校准到 -14 LUFS（静态增益 + 前视限幅迭代），并显式 `-map 0:v:0 -map 1:a:0` 混入旁白（Remotion raw 自带静音轨）；`qc.py` 只对原始旁白查削波风险。
 - **丝滑度自检**：静帧看不出流畅度，用 `render.py --clip` 渲 3–4 秒小样，抽连续帧拼图
   （`ffmpeg -i x.mp4 -vf "fps=6,scale=320:-1,tile=6x4" -frames:v 1 strip.jpg`）确认无跳变；
   噪点每帧位移过大会被感知成闪烁，这是"不丝滑"最常见的隐藏来源。

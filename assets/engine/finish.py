@@ -75,10 +75,27 @@ def main():
     if not audio.exists():
         sys.exit(f'缺少旁白: {audio}')
     final = renders / 'final.mp4'
-    subprocess.run([FFMPEG, '-y', '-hide_banner', '-loglevel', 'error',
-                    '-i', str(raw), '-i', str(audio), '-shortest',
-                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
-                    '-movflags', '+faststart', str(final)], check=True)
+    loud_filter = vf_probe.loudness_filter(audio, FFMPEG)
+    if loud_filter:
+        print('loudness normalize:', loud_filter, flush=True)
+    # 显式映射：画面取 raw.mp4，声音取旁白/混音——Remotion 的 raw 自带静音轨，不能让它顶替旁白。
+    raw_info = vf_probe.parse_probe(
+        subprocess.run([FFMPEG, '-hide_banner', '-i', str(raw)], capture_output=True, text=True).stderr)
+    raw_pix = raw_info.get('pix_fmt')
+    video_args = ['-c:v', 'copy']
+    if raw_pix and raw_pix != 'yuv420p':
+        # 旧工程 / 未指定 bt709 的 Remotion 输出可能是全范围 yuvj420p：转回有限范围 yuv420p(tv)。
+        print(f'pix_fmt normalize: {raw_pix} -> yuv420p(tv)', flush=True)
+        video_args = ['-vf', 'scale=in_range=full:out_range=tv,format=yuv420p', '-color_range', 'tv',
+                      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '14', '-preset', 'medium']
+    mix_cmd = [FFMPEG, '-y', '-hide_banner', '-loglevel', 'error',
+               '-i', str(raw), '-i', str(audio), '-map', '0:v:0', '-map', '1:a:0', '-shortest']
+    mix_cmd += video_args
+    if loud_filter:
+        mix_cmd += ['-af', loud_filter]
+    mix_cmd += ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
+                '-movflags', '+faststart', str(final)]
+    subprocess.run(mix_cmd, check=True)
     shutil.copy2(final, deliver)
     print('delivered:', deliver, deliver.stat().st_size, 'bytes', flush=True)
 

@@ -12,11 +12,16 @@
 - **决策日志**：新增 `engine/decisions.py`，追加式 `pipeline/decisions.jsonl`，按 `(category, subject)` 识别修订，记录 `options_considered / reason / confidence`，附带审计提示（单选项、空泛理由、全 1.0 置信度）。
 - **结构化自检**：新增 `engine/review.py`，7 项 rubric 打分 + 严重度分级 + critical 必须带修复建议；`pass` 要求全部 ≥8 分且无 critical；同步写 `qc/review.json` 与 `qc/review_log.md`。
 - **交付核验**：新增 `engine/probe.py`；`finish.py` 重构为函数式，逐项核对分辨率/帧率/编码/像素格式/时长，`ebur128` 测响度与真峰值，抽 `review/final_check.jpg`，写 `qc/delivery_report.json`（含 SHA-256、自检/门禁状态、警告），支持 `--strict`。
+- **交付响度归一化（真机实测发现）**：`probe.loudness_filter()` 对交付混音做「测量 → 静态增益 → 前视限幅 → 复测」迭代校准到 -14 LUFS；实测 edge-tts 原始旁白 -24.9 LUFS → 交付 -14.4 LUFS / -4.4 dBTP。`qc.py` 对原始旁白只查削波风险，不再误报响度偏低。
+- **逐帧采集提速（真机实测发现）**：`render.frames()` 视频帧改用 JPEG(q95) 管道并显式 `scale=in_range=full:out_range=tv,format=yuv420p` 转回有限范围（否则会产出 yuvj420p）；1080p 实测由 ~1.14s/帧降到 ~0.27s/帧（约 4 倍），静帧与 `--det` 仍用 PNG 保证像素级一致；`VF_FRAME_QUALITY` 可调。
+- **并行渲染健壮性（真机实测发现）**：`render_parallel.py` 默认并发改为 2 段；并发 Edge 过多导致页面加载超时时自动减半并发重试失败分段（实测本机 3+ 并发会卡在 `window.READY` 超时，2 段稳定）；`remotion.py` 同样记录状态与指纹。
+- **Remotion 交付修复（真机实测发现）**：Remotion 默认 `color-space=default` 输出 `yuvj420p`，`remotion.py` 显式加 `--color-space bt709` 产出 `yuv420p(tv)`；Remotion raw 自带静音音轨，`finish.py` 改为显式 `-map 0:v:0 -map 1:a:0` 确保混入旁白，并对非 `yuv420p` 的 raw 自动转码（`scale=in_range=full:out_range=tv,format=yuv420p`）兜底。
+- **阶段状态补全**：`validate.py` 与 `review.py` 也记录阶段状态，故事板阶段轨可完整反映预检与自检。
 - **静态故事板**：新增 `engine/board.py`，生成可离线打开的 `qc/board.html` + `qc/board.json`（阶段轨、门禁条形图、分镜卡片、决策、自检、交付、视觉证据、事件）；`qc` / `finish` 自动刷新。
 - **QC 增强**：`qc.py` 支持 `PROJECT` 参数与 `--force`，确定性结果写入报告布尔值（不再依赖 stdout），报告新增 `ok / failures / warnings / loudness / gates`，失败时退出码 1；`render.py --det` 返回结果并影响退出码。
 - **构建入口**：`build.py` 新增 `validate / gates / review / decisions / board` 步骤并支持参数透传；`all` 顺序为 validate → audio/asr → [media] → [sound] → gates → qc → render/remotion → finish → board；子步骤失败时干净退出。
 - **文档**：新增 `docs/GOVERNANCE.md`；更新 README、SKILL.md、ARCHITECTURE、PROJECT-STRUCTURE、CONTENT-SCHEMA、CRAFT-RULES、REMOTION-ENGINE、FRAMEWORK、CONTRIBUTING；修正 SKILL.md 中残留的个人绝对路径与写死 ffmpeg 路径描述。
-- **测试**：新增 `tests/`（45 个 stdlib unittest 用例，覆盖校验、门禁、状态指纹、决策、自检、故事板、探针、TTS 缓存、分段指纹、QC 跳过）；`python -m unittest discover -s tests` 全部通过。
+- **测试**：新增 `tests/`（46 个 stdlib unittest 用例，覆盖校验、门禁、状态指纹、决策、自检、故事板、探针、TTS 缓存、分段指纹、QC 跳过）；`python -m unittest discover -s tests` 全部通过；并在真机完成 canvas 与 remotion 双引擎全链路实测（详见 `docs/GOVERNANCE.md` 与测试记录）。
 
 ## 2.2.0 - Remotion 双引擎 + shotcraft 镜头卡素材库
 

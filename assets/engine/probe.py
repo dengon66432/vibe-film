@@ -115,16 +115,68 @@ def measure_audio(path, ffmpeg: str) -> dict:
     return info
 
 
-def loudness_warnings(audio_info: dict) -> list[str]:
-    """按 -14 LUFS ±2.5、真峰值 ≤ -1 dBTP 给出提示（不阻断）。"""
+def loudness_warnings(audio_info: dict, check_integrated: bool = True) -> list[str]:
+    """按 -14 LUFS ±2.5、真峰值 ≤ -1 dBTP 给出提示（不阻断）。
+
+    check_integrated=False 用于 QC 阶段的原始旁白（交付时 finish 会归一化到目标响度）。
+    """
     warnings = []
     lufs = (audio_info.get('loudness') or {}).get('integrated_lufs')
     peak = (audio_info.get('loudness') or {}).get('true_peak_dbtp')
-    if lufs is not None and not (-16.5 <= lufs <= -11.5):
+    if check_integrated and lufs is not None and not (-16.5 <= lufs <= -11.5):
         warnings.append(f'响度 {lufs:.1f} LUFS 偏离目标 -14 LUFS（允许 -16.5..-11.5）')
     if peak is not None and peak > -1.0:
         warnings.append(f'真峰值 {peak:.1f} dBTP 高于 -1 dBTP，可能削波')
     return warnings
+
+
+def loudness_filter(audio_path, ffmpeg: str, target_lufs: float = -14.0,
+                    peak_db: float = -1.5, tolerance: float = 0.5, max_iter: int = 3):
+    """为交付混音生成响度归一化滤镜：静态增益 + 前视限幅，迭代校准到目标响度。
+
+    edge-tts 等原始旁白通常只有 -25 LUFS 左右、峰值却很高，单靠 loudnorm 单遍会落到
+    -16.5 LUFS 达不到 -14；这里用「测量 → 增益 → alimiter → 复测」闭式校准，
+    返回可直接传给 ffmpeg `-af` 的滤镜串；已经达标或失败时返回 None（保持原样）。
+    """
+    p = Path(audio_path)
+    if not p.exists():
+        return None
+    try:
+        import tempfile
+        import os
+        base = measure_audio(p, ffmpeg)
+        lufs = (base.get('loudness') or {}).get('integrated_lufs')
+        if lufs is None or abs(lufs - target_lufs) <= 1.0:
+            return None
+        limit = 10 ** (peak_db / 20.0)
+        gain = target_lufs - lufs
+        best = None
+        fd, tmp = tempfile.mkstemp(suffix='.wav')
+        os.close(fd)
+        try:
+            for _ in range(max(1, max_iter)):
+                filt = f'volume={gain:.2f}dB,alimiter=limit={limit:.3f}:attack=5:release=50:level=false'
+                r = subprocess.run([ffmpeg, '-y', '-v', 'error', '-i', str(p), '-af', filt,
+                                    '-ar', '48000', '-ac', '2', tmp], capture_output=True, text=True)
+                if r.returncode != 0:
+                    break
+                after = measure_audio(tmp, ffmpeg)
+                new_i = (after.get('loudness') or {}).get('integrated_lufs')
+                best = filt
+                if new_i is None:
+                    break
+                delta = target_lufs - new_i
+                if abs(delta) <= tolerance:
+                    break
+                gain += delta
+        finally:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+        return best
+    except Exception:
+        return None
 
 
 def frame_sheet(video, end: float, out_path, ffmpeg: str, times=None) -> bool:

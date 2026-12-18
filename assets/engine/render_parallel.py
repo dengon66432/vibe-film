@@ -4,6 +4,7 @@
 - 每段带输入指纹（content + timeline + 引擎 JS + fps + 分段边界）：
   输入未变且 MP4 封装完整 → 跳过；内容改过 → 旧段自动失效重渲；
 - 坏段（无 moov）自动重渲；
+- 默认 2 段并行；并发 Edge 过多导致页面加载超时时，自动减半并发重试失败分段；
 - 渲染前跑质量门禁，不通过默认阻断（--skip-gates 可跳过）。
 """
 import argparse
@@ -11,7 +12,7 @@ import json
 import subprocess
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -75,10 +76,26 @@ def work(job):
     return name
 
 
+def _run_batch(jobs, workers):
+    """并发执行一批分段任务，返回失败的任务列表（不抛出，交给上层降级重试）。"""
+    failed = []
+    with ProcessPoolExecutor(max_workers=max(1, workers)) as ex:
+        futs = {ex.submit(work, j): j for j in jobs}
+        for fut in as_completed(futs):
+            job = futs[fut]
+            try:
+                print('finished', fut.result(), flush=True)
+            except Exception as exc:
+                print('failed', job[3], repr(exc), flush=True)
+                failed.append(job)
+    return failed
+
+
 def main():
     ap = argparse.ArgumentParser(description='vibe-film Canvas 分段并行渲染')
     ap.add_argument('project')
-    ap.add_argument('--workers', type=int, default=4)
+    ap.add_argument('--workers', type=int, default=2,
+                    help='并发段数（默认 2；并发 Edge 过多时受内存/软渲染限制，失败会自动降级重试）')
     ap.add_argument('--force', action='store_true', help='忽略分段指纹强制重渲')
     ap.add_argument('--skip-gates', action='store_true', help='跳过质量门禁（不推荐）')
     a = ap.parse_args()
@@ -106,9 +123,20 @@ def main():
         jobs.append((str(proj), lo, hi, f'seg{i}', a.force, render_hash, fps))
     print('segments:', [(round(j[1], 3), round(j[2], 3)) for j in jobs], flush=True)
     try:
-        with ProcessPoolExecutor(max_workers=n) as ex:
-            for done in ex.map(work, jobs):
-                print('finished', done, flush=True)
+        workers = n
+        pending = jobs
+        attempt = 0
+        while pending:
+            failed = _run_batch(pending, workers)
+            if not failed:
+                pending = []
+                break
+            if workers <= 1 or attempt >= 2:
+                raise RuntimeError(f'{len(failed)} 个分段渲染失败：{[j[3] for j in failed]}')
+            workers = max(1, workers // 2)
+            attempt += 1
+            print(f'retry {len(failed)} failed segment(s) with workers={workers}', flush=True)
+            pending = failed
         lst = proj / 'renders' / 'concat.txt'
         lst.write_text(''.join(f"file 'seg{i}.mp4'\n" for i in range(n)), encoding='utf-8')
         raw = proj / 'renders' / 'raw.mp4'

@@ -358,11 +358,24 @@ def format_report(report: dict) -> str:
 
 
 def main():
+    import time
+    started = time.time()
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if not args:
         sys.exit(__doc__)
     project = Path(args[0]).resolve()
     report = validate_content(load_content(project), root=project)
+    try:
+        import state as vf_state
+        vf_state.record_stage(
+            project, 'validate', status='done' if report['ok'] else 'failed',
+            inputs_hash=vf_state.content_hash(project),
+            outputs=[], meta={'errors': len(report['errors']), 'warnings': len(report['warnings'])},
+            started=started,
+            error=None if report['ok'] else '; '.join(e['message'] for e in report['errors'][:3]),
+        )
+    except Exception:
+        pass  # 状态记录失败不影响校验结论
     if '--json' in sys.argv:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:

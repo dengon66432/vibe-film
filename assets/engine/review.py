@@ -207,6 +207,14 @@ def record_round(project, scores: dict, decision: str, findings=None, summary: s
     append_markdown(project, rec)
     vf_state.log_event(project, 'review_round', round=rec['round'], decision=decision,
                        passed=rec['passed'], min_score=min(clean_scores.values()))
+    vf_state.record_stage(
+        project, 'review', status='done' if rec['passed'] else 'failed',
+        inputs_hash=vf_state.content_hash(project),
+        outputs=['qc/review.json', 'qc/review_log.md'],
+        meta={'round': rec['round'], 'decision': decision, 'passed': rec['passed'],
+              'min_score': min(clean_scores.values())},
+        error=None if rec['passed'] else f'round {rec["round"]} decision={decision}',
+    )
     if rec['round'] >= 3 and decision == 'revise':
         print('提示：已超过两轮仍为 revise——先收敛最严重的问题，或在说明后记录 pass_with_warnings。')
     return rec

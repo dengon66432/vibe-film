@@ -124,6 +124,8 @@ def main():
     cmd = [npx or 'npx', 'remotion', 'render', 'src/index.ts', 'VibeFilm', str(out)]
     if Path(edge).exists():
         cmd += ['--browser-executable', edge]
+    # 默认 color-space=default 会产出全范围 yuvj420p；显式 bt709 才能得到交付规格 yuv420p(tv)
+    cmd += ['--color-space', 'bt709']
     try:
         subprocess.run(cmd, cwd=str(rdir), check=True, shell=(npx is None))
     except Exception as exc:

@@ -85,6 +85,7 @@ python <PROJECT>/engine/build.py <PROJECT> gates --strict   # revise 也阻断
   - `finish` = 版本 + content + `raw.mp4` 哈希 + 主音轨哈希。
 - **断点续跑**：`audio` 输入未变且产物齐全时直接跳过；`qc` 输入未变时跳过（`--force` 强制重跑）。
 - **分段指纹**：`renders/segN.meta.json` 记录该段的 `hash / a / b / fps`；内容、时间轴或引擎 JS 任一变化都会让旧分段失效并自动重渲——修复了 v2.2 中「改了内容但旧分段仍被复用」的隐患。
+- **并行度**：默认 2 段并行；若并发 Edge 过多导致页面加载超时，自动减半并发重试失败分段（最多降级 2 次）。
 - **TTS 逐句指纹**：`audio_lines/index.json` 记录每句 `(文本, 音色, 语速)` 指纹；改哪句只重配哪句；旧工程已有 wav 但无索引时先采纳现有文件，不强制重配。
 
 ## 5. 决策日志（decisions）
@@ -134,10 +135,11 @@ python <PROJECT>/engine/build.py <PROJECT> review --show
 
 `finish.py` 拼接、混音后：
 
-1. 用 `ffmpeg -i` 解析成片规格，逐项核对：`1920x1080`、`contract.fps`、`h264`、`yuv420p`、`aac`、时长与时间轴误差 ≤0.8s；
-2. 用 `ebur128` 测综合响度与真峰值（目标 -14 LUFS ±2.5、真峰值 ≤ -1 dBTP，超出给 warning）；
-3. 从成片抽 4 帧生成 `review/final_check.jpg`；
-4. 写 `qc/delivery_report.json`：交付路径、大小、SHA-256、规格核验明细、响度、自检状态、门禁状态、决策数、警告列表。
+1. **响度归一化**：先测原始旁白/混音的综合响度；偏离 -14 LUFS 时用「静态增益 + 前视限幅（alimiter -1.5 dB）」迭代校准（最多 3 轮）后再编码 AAC，保证交付响度达标且不削波；已达标时保持原样；
+2. 用 `ffmpeg -i` 解析成片规格，逐项核对：`1920x1080`、`contract.fps`、`h264`、`yuv420p`、`aac`、时长与时间轴误差 ≤0.8s；
+3. 用 `ebur128` 测成片综合响度与真峰值（目标 -14 LUFS ±2.5、真峰值 ≤ -1 dBTP，超出给 warning）；`qc.py` 对原始旁白只查削波风险；
+4. 从成片抽 4 帧生成 `review/final_check.jpg`；
+5. 写 `qc/delivery_report.json`：交付路径、大小、SHA-256、规格核验明细、响度、自检状态、门禁状态、决策数、警告列表。
 
 ## 8. 静态故事板（board）
 
@@ -182,4 +184,4 @@ python <PROJECT>/engine/build.py <PROJECT> all
 | `engine/probe.py` | ffmpeg 输出解析、规格核验、响度、抽帧拼图 |
 | `engine/version.py` | 框架版本号单一来源 |
 
-测试：`python -m unittest discover -s tests`（45 个用例，仅依赖标准库）。
+测试：`python -m unittest discover -s tests`（46 个用例，仅依赖标准库）。

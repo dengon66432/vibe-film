@@ -76,7 +76,9 @@ python ../my-film/engine/build.py ../my-film all
 1. 读 `content.json` + `timeline.json`，生成 `remotion/src/vibe-props.json`
    （把真实 TTS 时间轴换算成帧：`startFrame = sceneStart * fps`，句子 `at * fps`）。
 2. 在 `工程/remotion/` 里按需 `npm install`，覆盖 props。
-3. 调 `npx remotion render src/index.ts VibeFilm renders/raw.mp4 --browser-executable <Edge>`。
+3. 调 `npx remotion render src/index.ts VibeFilm renders/raw.mp4 --browser-executable <Edge> --color-space bt709`。
+   `--color-space bt709` 必须保留：默认 `color-space=default` 会产出全范围 `yuvj420p`，不符合交付规格 `yuv420p`。
+   Remotion 的 raw.mp4 自带静音音轨，`finish.py` 会显式 `-map 0:v:0 -map 1:a:0` 用旁白替换它并统一做响度归一化，
    raw.mp4 交回 `finish.py` 混入 `audio/narration.wav`——与 canvas 引擎完全相同的交付路径。
 
 ## 当前 Remotion 组件能力

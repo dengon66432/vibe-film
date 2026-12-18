@@ -12,6 +12,7 @@
 import hashlib
 import http.server
 import io
+import os
 import random
 import subprocess
 import sys
@@ -24,6 +25,9 @@ from paths import edge_path, ffmpeg_path
 
 BROWSER = edge_path()
 FFMPEG = ffmpeg_path()
+# 视频帧用 JPEG(q95) 走管道：比 PNG 快约 3-4 倍，H.264 编码前画质损失可忽略。
+# 静帧 / --det 仍用 PNG 保证像素级一致。可用 VF_FRAME_QUALITY 调整（1-100）。
+FRAME_QUALITY = max(1, min(100, int(os.getenv('VF_FRAME_QUALITY', '95'))))
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -75,6 +79,12 @@ def open_page(p, url):
 def shot(pg, t):
     pg.evaluate(f'seek({t})')
     return pg.screenshot(type='png')
+
+
+def shot_frame(pg, t):
+    """视频逐帧截图：JPEG(q95)，显著快于 PNG；仅用于 frames() 管道。"""
+    pg.evaluate(f'seek({t})')
+    return pg.screenshot(type='jpeg', quality=FRAME_QUALITY)
 
 
 def with_page(proj, fn):
@@ -142,11 +152,13 @@ def frames(proj, out, a=0.0, b=None, fps=60):
         bb = end if b is None else min(b, end)
         ff = subprocess.Popen(
             [FFMPEG, '-v', 'error', '-y', '-f', 'image2pipe', '-framerate', str(fps), '-i', '-',
+             # JPEG 帧是全范围 yuvj420p：显式转回有限范围 yuv420p(tv)，保证交付规格一致
+             '-vf', 'scale=in_range=full:out_range=tv,format=yuv420p', '-color_range', 'tv',
              '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '14', '-preset', 'medium',
              '-movflags', '+faststart', str(out)], stdin=subprocess.PIPE)
         n0, n1 = round(a * fps), round(bb * fps)
         for i in range(n0, n1):
-            ff.stdin.write(shot(pg, i / fps))
+            ff.stdin.write(shot_frame(pg, i / fps))
             if (i - n0) % 150 == 0:
                 print(f' {i - n0}/{n1 - n0}', flush=True)
         ff.stdin.close(); ff.wait()

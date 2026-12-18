@@ -46,7 +46,7 @@ PROJECT/
 1. **写内容**：在 `content.json` 里写标题、音色、语速、每幕的 `lines` 和 `shot`/`params`。这是“内容由我们自己定”的唯一入口。
 2. **锁时间轴**：`build.py PROJECT audio` 生成逐句 TTS，按真实时长排布，回写 `timings.js` + `content.js`。此时全片结束时间和每幕边界确定。
 3. **快速看图**：`build.py PROJECT qc` 自动出各幕代表帧、最大信息帧、转场拼图和确定性自检；先改内容参数，不改引擎。
-4. **并行渲染**：`build.py PROJECT render` 默认 4 段并行，自动跳过已封装分段，只补坏段。
+4. **并行渲染**：`build.py PROJECT render` 默认 2 段并行（失败自动降级重试），按指纹跳过已完成分段，只补坏段/过期段。
 5. **合成与验收**：`build.py PROJECT finish` 拼接、混音、抽帧、音量检查，输出交付 MP4 和 `qc/report.json`。
 6. 有把握后可 `build.py PROJECT all` 一次跑完。
 

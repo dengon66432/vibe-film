@@ -113,5 +113,5 @@ python <PROJECT>/engine/build.py <PROJECT> review \
 - [ ] 所有文字在安全区内，无溢出、无遮挡
 - [ ] 同一元素在每个镜头里样子一致
 - [ ] 事实类内容和原材料一致，不确定的已列出
-- [ ] 响度约 -14 LUFS、峰值低于 -1 dBTP（`qc/report.json` 的 `loudness` 有数值）
+- [ ] 响度约 -14 LUFS、峰值低于 -1 dBTP（`finish` 自动归一化，见 `qc/delivery_report.json` 的 `loudness`）
 - [ ] 自检 rubric 每项 ≥8 分，`review` 记录为 pass；`qc/board.html` 已刷新

@@ -57,6 +57,15 @@ class ProbeTest(unittest.TestCase):
         self.assertEqual(probe.parse_volumedetect(VOL), {'mean': '-20.1', 'max': '-2.0'})
         self.assertTrue(probe.loudness_warnings({'loudness': {'integrated_lufs': -9.0, 'true_peak_dbtp': -0.2}}))
         self.assertEqual(probe.loudness_warnings({'loudness': {'integrated_lufs': -14.0, 'true_peak_dbtp': -1.5}}), [])
+        # QC 阶段原始旁白偏小不报警，只查削波风险
+        quiet = {'loudness': {'integrated_lufs': -25.0, 'true_peak_dbtp': -3.6}}
+        self.assertTrue(probe.loudness_warnings(quiet))
+        self.assertEqual(probe.loudness_warnings(quiet, check_integrated=False), [])
+        clipped = {'loudness': {'integrated_lufs': -14.0, 'true_peak_dbtp': -0.2}}
+        self.assertTrue(probe.loudness_warnings(clipped, check_integrated=False))
+
+    def test_loudness_filter_handles_missing_file(self):
+        self.assertIsNone(probe.loudness_filter('/nonexistent/audio.wav', 'ffmpeg'))
 
 
 if __name__ == '__main__':

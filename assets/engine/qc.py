@@ -71,7 +71,8 @@ def run_qc(project, force: bool = False) -> dict:
         audio_path = project / 'audio' / 'narration.wav'
     audio = vf_probe.measure_audio(audio_path, FFMPEG)
     print('  audio', audio.get('levels'), audio.get('loudness'), flush=True)
-    loud_warn = vf_probe.loudness_warnings(audio)
+    # 原始旁白在交付时由 finish 归一化到 -14 LUFS；这里只检查削波风险，不因原始响度偏低报警。
+    loud_warn = vf_probe.loudness_warnings(audio, check_integrated=False)
 
     print('[5/5] 质量门禁', flush=True)
     g = vf_gates.run_gates(project)

@@ -193,7 +193,8 @@ layout 接收 base / secondary 两个画布；transition 接收 from / to 两个
 
 ## 9. 性能与确定性
 
-- 分段并行渲染默认 4 段；每段完成检查 moov 原子与 `segN.meta.json` 指纹，坏段/过期段自动重渲。
+- 分段并行渲染默认 2 段（并发 Edge 过多时自动减半并发重试）；每段完成检查 moov 原子与 `segN.meta.json` 指纹，坏段/过期段自动重渲。
+- 视频帧用 JPEG(q95) 走管道（比 PNG 快约 4 倍，实测 ~0.27s/帧 vs ~1.14s/帧），并显式 `scale=in_range=full:out_range=tv,format=yuv420p` 转回有限范围；静帧与 `--det` 仍用 PNG 保证像素级一致。
 - 纹理/颗粒/媒体帧只预生成一次，避免每帧重算。
 - 粒子位置由固定种子与索引直接计算。
 - 媒体帧数由 `duration * fps` 决定，建议单段口播控制在 10 秒内。
