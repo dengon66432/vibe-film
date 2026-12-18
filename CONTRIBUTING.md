@@ -32,15 +32,23 @@
 
 ## 测试
 
-至少运行：
+治理层单元测试（仅依赖标准库）：
 
 ```bash
+python -m unittest discover -s tests -v
+```
+
+成片链路至少运行：
+
+```bash
+python <PROJECT>/engine/build.py <PROJECT> validate
+python <PROJECT>/engine/build.py <PROJECT> gates
 python <PROJECT>/engine/render.py <PROJECT> --det
 python <PROJECT>/engine/render.py <PROJECT> --stills 2 14 30 52
 python <PROJECT>/engine/render.py <PROJECT> --clip 2 4 smoke
 ```
 
-涉及音频或媒体时，再跑 `build.py <PROJECT> audio|media|sound|qc`。
+涉及音频或媒体时，再跑 `build.py <PROJECT> audio|media|sound|qc`；交付前跑 `finish` 与 `board`。
 
 ## 提交规范
 

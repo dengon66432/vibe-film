@@ -2,15 +2,24 @@
 """Remotion 第二渲染引擎：content.json + timeline.json -> vibe-props.json -> npx remotion render。
 
 输出无声 raw.mp4 到 renders/，与 canvas 引擎一致，交给 finish.py 混入旁白。
-用法：python engine/remotion.py PROJECT
+用法：python engine/remotion.py PROJECT [--skip-gates]
 """
+import argparse
 import json
 import shutil
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parent
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+import gates as vf_gates
+import state as vf_state
+from version import VERSION
+
 ROOT_FRAMEWORK = ENGINE.parents[1]  # vibe-film-framework
 REMOTION_SRC = ROOT_FRAMEWORK / 'assets' / 'remotion'
 
@@ -44,6 +53,7 @@ def build_props(project):
             })
         scenes.append({
             'name': sc['name'],
+            'shot': sc.get('shot', ''),
             'startFrame': round(ts['sceneStart'] * fps),
             'endFrame': round(ts['sceneEnd'] * fps),
             'title': (sc.get('hud') or {}).get('title') or sc['name'],
@@ -67,9 +77,22 @@ def build_props(project):
 
 
 def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    project = Path(sys.argv[1]).resolve()
+    ap = argparse.ArgumentParser(description='vibe-film Remotion 渲染引擎')
+    ap.add_argument('project')
+    ap.add_argument('--skip-gates', action='store_true', help='跳过质量门禁（不推荐）')
+    a = ap.parse_args()
+    started = time.time()
+    project = Path(a.project).resolve()
+    content = json.loads((project / 'content.json').read_text(encoding='utf-8'))
+    fps = int((content.get('contract') or {}).get('fps', 60))
+    render_hash = vf_state.render_inputs_hash(project, 'remotion')
+
+    if not a.skip_gates:
+        g = vf_gates.run_gates(project)
+        if not g['ok']:
+            print(vf_gates.format_report(g), flush=True)
+            sys.exit('gates 未通过：先修复 content.json / 时间轴，或加 --skip-gates 强制渲染')
+
     props = build_props(project)
 
     # scaffold 已把 remotion 模板复制到工程内；若缺失则从框架补一份（兼容旧工程）
@@ -101,7 +124,18 @@ def main():
     cmd = [npx or 'npx', 'remotion', 'render', 'src/index.ts', 'VibeFilm', str(out)]
     if Path(edge).exists():
         cmd += ['--browser-executable', edge]
-    subprocess.run(cmd, cwd=str(rdir), check=True, shell=(npx is None))
+    try:
+        subprocess.run(cmd, cwd=str(rdir), check=True, shell=(npx is None))
+    except Exception as exc:
+        vf_state.record_stage(project, 'render', status='failed', inputs_hash=render_hash, started=started, error=str(exc))
+        raise
+    (project / 'renders' / 'raw.meta.json').write_text(json.dumps({
+        'hash': render_hash, 'engine': 'remotion', 'fps': fps, 'version': VERSION,
+        'finished_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+    }, ensure_ascii=False, indent=2), encoding='utf-8')
+    vf_state.record_stage(project, 'render', status='done', inputs_hash=render_hash,
+                          outputs=['renders/raw.mp4'], meta={'engine': 'remotion', 'fps': fps},
+                          started=started)
     print('remotion raw:', out, out.stat().st_size if out.exists() else 0, flush=True)
 
 

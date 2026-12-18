@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.3.0 - 制作治理：预检 · 门禁 · 状态指纹 · 决策 · 自检 · 交付核验 · 故事板
+
+借鉴 OpenMontage 的「schema 校验 + 反幻灯片门禁 + checkpoint + decision_log + reviewer + Backlot」思路，
+按 vibe-film 的轻量本地定位重写为纯标准库治理层，不引入服务端与外部依赖。
+
+- **预检校验**：新增 `engine/validate.py` + `engine/catalog.py`，从 `shots.js / motion.js / edits.js / styles.js` 实时探测注册表 key，校验 contract、镜头、风格、动效/剪辑预设、锚点、媒体引用、参数范围；`scaffold.py` 创建工程前自动预检，有错误直接中止。
+- **质量门禁**：新增 `engine/gates.py`，5 维反同质化评分（`shot_variety / motion_vitality / text_load / scene_rhythm / specificity`，加权 0–5 分，越低越好）+ 时间轴一致性校验（过期时间轴、空隙/重叠、句子越界）+ `targetSeconds` 偏差；硬违规直接 `ok=false`（含全片静止，可用 `contract.gates.allowStatic` 显式允许）；阈值可用 `contract.gates` 覆盖；`qc / render / remotion` 自动执行并在不通过时阻断。
+- **阶段状态与输入指纹**：新增 `engine/state.py`，记录 `pipeline/state.json` 与追加式 `pipeline/events.jsonl`；`audio / qc` 输入未变自动跳过；分段渲染新增 `renders/segN.meta.json` 指纹，内容/时间轴/引擎 JS 变化时旧分段自动失效重渲；`remotion` 同样记录状态与指纹。
+- **TTS 逐句指纹缓存**：`make_audio.py` 新增 `audio_lines/index.json`，按 `(文本, 音色, 语速)` 指纹复用；改哪句只重配哪句；旧工程无索引时先采纳现有 wav。
+- **决策日志**：新增 `engine/decisions.py`，追加式 `pipeline/decisions.jsonl`，按 `(category, subject)` 识别修订，记录 `options_considered / reason / confidence`，附带审计提示（单选项、空泛理由、全 1.0 置信度）。
+- **结构化自检**：新增 `engine/review.py`，7 项 rubric 打分 + 严重度分级 + critical 必须带修复建议；`pass` 要求全部 ≥8 分且无 critical；同步写 `qc/review.json` 与 `qc/review_log.md`。
+- **交付核验**：新增 `engine/probe.py`；`finish.py` 重构为函数式，逐项核对分辨率/帧率/编码/像素格式/时长，`ebur128` 测响度与真峰值，抽 `review/final_check.jpg`，写 `qc/delivery_report.json`（含 SHA-256、自检/门禁状态、警告），支持 `--strict`。
+- **静态故事板**：新增 `engine/board.py`，生成可离线打开的 `qc/board.html` + `qc/board.json`（阶段轨、门禁条形图、分镜卡片、决策、自检、交付、视觉证据、事件）；`qc` / `finish` 自动刷新。
+- **QC 增强**：`qc.py` 支持 `PROJECT` 参数与 `--force`，确定性结果写入报告布尔值（不再依赖 stdout），报告新增 `ok / failures / warnings / loudness / gates`，失败时退出码 1；`render.py --det` 返回结果并影响退出码。
+- **构建入口**：`build.py` 新增 `validate / gates / review / decisions / board` 步骤并支持参数透传；`all` 顺序为 validate → audio/asr → [media] → [sound] → gates → qc → render/remotion → finish → board；子步骤失败时干净退出。
+- **文档**：新增 `docs/GOVERNANCE.md`；更新 README、SKILL.md、ARCHITECTURE、PROJECT-STRUCTURE、CONTENT-SCHEMA、CRAFT-RULES、REMOTION-ENGINE、FRAMEWORK、CONTRIBUTING；修正 SKILL.md 中残留的个人绝对路径与写死 ffmpeg 路径描述。
+- **测试**：新增 `tests/`（45 个 stdlib unittest 用例，覆盖校验、门禁、状态指纹、决策、自检、故事板、探针、TTS 缓存、分段指纹、QC 跳过）；`python -m unittest discover -s tests` 全部通过。
+
 ## 2.2.0 - Remotion 双引擎 + shotcraft 镜头卡素材库
 
 参考 video-shotcraft（Vincentwei1021，Apache-2.0）的 124 张镜头卡体系，把 Remotion 作为第二渲染引擎接入，Canvas 引擎保持不变。

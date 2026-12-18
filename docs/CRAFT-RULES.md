@@ -76,7 +76,19 @@
 角落多余的标签边框、缩放后发糊的字、循环接缝卡顿。
 
 改完只重渲有问题的镜头，再出新的抽帧图和分数，重复到每项 8 分以上（一般 2–3 轮正常）。
-把每轮分数与问题记在 `qc/review_log.md`：
+每轮用命令写入结构化记录（同时追加到 `qc/review_log.md` 与 `qc/review.json`）：
+
+```bash
+python <PROJECT>/engine/build.py <PROJECT> review \
+  --scores "开场=8,手机可读=8,动作=8,变化=8,构图=8,贴合 brief=8,声画同步=8" \
+  --decision pass --summary "第二轮：文字叠加已修复"
+# 未达标：--decision revise --issue "critical|标题|详情|修复建议|时间点"
+```
+
+规则：`pass` / `pass_with_warnings` 要求 7 项全部 ≥8 分且无 `critical`；每个 `critical` 必须带修复建议。
+渲染前先跑 `build.py <PROJECT> gates`（5 维反同质化评分 + 时间轴一致性），不通过先改内容。
+交付后 `qc/delivery_report.json` 记录规格核验、响度、自检与门禁状态；`qc/board.html` 是整片故事板。
+详见 `docs/GOVERNANCE.md`。
 
 ```markdown
 # 自检记录
@@ -95,10 +107,11 @@
 
 ## 验收清单
 
-- [ ] 时长、画幅、帧率与 brief 一致，有声音轨
+- [ ] `validate` 与 `gates` 通过；`--det` 通过
+- [ ] 时长、画幅、帧率与 brief 一致，有声音轨；`qc/delivery_report.json` 中 `spec_ok=true`
 - [ ] 抽帧图里没有空白帧、没有残留在下一镜头的元素
 - [ ] 所有文字在安全区内，无溢出、无遮挡
 - [ ] 同一元素在每个镜头里样子一致
 - [ ] 事实类内容和原材料一致，不确定的已列出
-- [ ] `--det` 通过；响度约 -14 LUFS、峰值低于 -1 dBTP
-- [ ] 自检 rubric 每项 ≥8 分，`review_log.md` 有记录
+- [ ] 响度约 -14 LUFS、峰值低于 -1 dBTP（`qc/report.json` 的 `loudness` 有数值）
+- [ ] 自检 rubric 每项 ≥8 分，`review` 记录为 pass；`qc/board.html` 已刷新

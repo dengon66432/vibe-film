@@ -31,6 +31,13 @@
   风格决定调色板、背景质感与字体；镜头库不写死颜色，全部通过调色板取色，所以换风格不需要改镜头参数。
 - `grain`：噪点强度，可选，默认 `.026`。颗粒以 1:1 细颗粒平铺；设 `0` 完全关闭噪点。
   不要调大到能看见方块——粗颗粒每帧位移会被感知成画面闪烁，破坏丝滑度。
+- `targetSeconds`：目标总时长（秒），可选。设置后 `gates` 会核对成片时长，偏差超过 15% 直接判违规。
+- `gates`：质量门禁阈值覆盖，可选。可用键：`maxCps`（默认 6.5 字/秒）、`minSceneSeconds`（3.5）、
+  `maxSceneSeconds`（28）、`maxStaticRatio`（0.6）、`maxSameShotRatio`（0.6）、`minScore`（4.0）、
+  `strict`（false）、`allowStatic`（false）。详见 `docs/GOVERNANCE.md`。
+
+> v2.3 起，写错的字段值（未知镜头/风格/动效/剪辑预设、非法锚点、未声明的 media 引用等）会在
+> `validate` / `scaffold` / `gates` 阶段直接报错，而不是等到渲染时才抛异常。
 
 ## 一幕的字段
 

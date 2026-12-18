@@ -120,6 +120,9 @@ def sheet(proj, ts, name='sheet'):
 
 
 def det(proj, n=10):
+    """乱序重截比对 MD5；返回 True/False（供 qc.py 写入报告）。"""
+    ok = {'value': False}
+
     def go(pg):
         end = pg.evaluate('END')
         r = random.Random(7)
@@ -127,8 +130,10 @@ def det(proj, n=10):
         h1 = {t: hashlib.md5(shot(pg, t)).hexdigest() for t in ts}
         order = ts[:]; r.shuffle(order)
         bad = [t for t in order if hashlib.md5(shot(pg, t)).hexdigest() != h1[t]]
-        print('deterministic' if not bad else f'NOT deterministic at {bad}')
+        ok['value'] = not bad
+        print('deterministic' if not bad else f'NOT deterministic at {bad}', flush=True)
     with_page(proj, go)
+    return ok['value']
 
 
 def frames(proj, out, a=0.0, b=None, fps=60):
@@ -172,7 +177,7 @@ if __name__ == '__main__':
         n = int(a[i + 3]) if len(a) > i + 3 else 12
         sheet(proj, [round(t0 + (t1 - t0) * k / (n - 1), 3) for k in range(n)], f'motion_{t0:g}-{t1:g}')
     elif '--det' in a:
-        det(proj)
+        sys.exit(0 if det(proj) else 1)
     elif '--clip' in a:
         i = a.index('--clip')
         name = a[i + 3] if len(a) > i + 3 else '_clip'

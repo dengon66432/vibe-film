@@ -72,7 +72,8 @@ PROJECT/
 - 推镜在对数空间插值。
 - 暗底亮字深描边，亮底深字浅描边；底部字幕区加 16% 高度渐变保证对比。
 - 只交付 H.264/yuv420p + AAC 的 MP4，不生成 WebM。
-- ffmpeg / Edge 路径按本机环境写死在 `engine/render.py`；页面加载用 `domcontentloaded`。
+- ffmpeg / Edge 路径统一由 `engine/paths.py` 解析（环境变量优先），不在源码里写死个人路径；页面加载用 `domcontentloaded`。
+- v2.3 起增加治理层：预检、5 维质量门禁、输入指纹、决策日志、结构化自检、交付核验与静态故事板（见 `docs/GOVERNANCE.md`）。
 
 ## 6. 新增镜头的方法
 

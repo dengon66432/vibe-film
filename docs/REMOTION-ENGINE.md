@@ -47,6 +47,9 @@ vibe-film 现在有两套渲染引擎，通过 `contract.engine` 切换：
 - `style`: 与 canvas 共用六种风格，自动映射到 Remotion 配色
 - `cardStyle`: 文字入场镜头卡 id，当前内置 `blur-slide`（见 SHOTCRAFT-CARDS.md）
 
+> v2.3 起，Remotion 引擎渲染前同样执行质量门禁（不通过默认阻断，`--skip-gates` 可跳过），
+> 渲染完成后记录 `pipeline/state.json` 的 `render` 阶段与 `renders/raw.meta.json` 指纹。
+
 ### 2. 建工程（与 canvas 一样）
 
 ```bash
